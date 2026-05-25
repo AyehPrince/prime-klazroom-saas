@@ -1,0 +1,188 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  users    User[]
+  students Student[]
+  classes  Class[]
+  terms    Term[]
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String
+  password  String
+  role      Role
+  name      String
+  tenantId  String
+  createdAt DateTime @default(now())
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  classes Class[]
+
+  @@unique([email, tenantId])
+}
+
+model Student {
+  id              String    @id @default(cuid())
+  name            String
+  admissionNumber String?
+  dateOfBirth     DateTime?
+  gender          Gender?
+  photo           String?
+  email           String?
+  phone           String?
+  address         String?
+  bloodGroup      String?
+  allergies       String?
+  healthInsurance String?
+  tenantId        String
+  classId         String?
+  createdAt       DateTime  @default(now())
+
+  tenant     Tenant       @relation(fields: [tenantId], references: [id])
+  class      Class?       @relation(fields: [classId], references: [id])
+  guardians  Guardian[]
+  documents  Document[]
+  grades     Grade[]
+  attendance Attendance[]
+}
+
+model Guardian {
+  id           String   @id @default(cuid())
+  name         String
+  relationship String
+  phone        String
+  phoneAlt     String?
+  email        String?
+  studentId    String
+  createdAt    DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id])
+}
+
+model Document {
+  id        String       @id @default(cuid())
+  type      DocumentType
+  url       String
+  studentId String
+  createdAt DateTime     @default(now())
+
+  student Student @relation(fields: [studentId], references: [id])
+}
+
+model Term {
+  id        String   @id @default(cuid())
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  tenantId  String
+  createdAt DateTime @default(now())
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  classes Class[]
+}
+
+model Class {
+  id        String     @id @default(cuid())
+  name      String
+  level     ClassLevel
+  stage     Int
+  tenantId  String
+  teacherId String
+  termId    String
+  createdAt DateTime   @default(now())
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id])
+  teacher     User         @relation(fields: [teacherId], references: [id])
+  term        Term         @relation(fields: [termId], references: [id])
+  students    Student[]
+  assignments Assignment[]
+  attendance  Attendance[]
+}
+
+model Assignment {
+  id        String         @id @default(cuid())
+  title     String
+  type      AssignmentType
+  dueDate   DateTime
+  maxScore  Float
+  classId   String
+  createdAt DateTime       @default(now())
+
+  class  Class   @relation(fields: [classId], references: [id])
+  grades Grade[]
+}
+
+model Grade {
+  id           String   @id @default(cuid())
+  score        Float
+  studentId    String
+  assignmentId String
+  createdAt    DateTime @default(now())
+
+  student    Student    @relation(fields: [studentId], references: [id])
+  assignment Assignment @relation(fields: [assignmentId], references: [id])
+
+  @@unique([studentId, assignmentId])
+}
+
+model Attendance {
+  id        String           @id @default(cuid())
+  date      DateTime
+  status    AttendanceStatus
+  studentId String
+  classId   String
+  createdAt DateTime         @default(now())
+
+  student Student @relation(fields: [studentId], references: [id])
+  class   Class   @relation(fields: [classId], references: [id])
+
+  @@unique([studentId, classId, date])
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+}
+
+enum ClassLevel {
+  PRIMARY
+  JHS
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum AssignmentType {
+  EXERCISE
+  EXAM
+  QUIZ
+  HOMEWORK
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+
+enum DocumentType {
+  BIRTH_CERTIFICATE
+  HEALTH_INSURANCE
+  REPORT_CARD
+  OTHER
+}
